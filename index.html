@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>単価くらべ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Noto+Sans+JP:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #f5f2ec;
+    --surface: #ffffff;
+    --ink: #1a1714;
+    --ink-soft: #6b6560;
+    --accent: #d4622a;
+    --accent-light: #f5e6de;
+    --win: #2a7d4f;
+    --win-light: #dff2ea;
+    --border: #e0dbd4;
+    --shadow: 0 2px 12px rgba(26,23,20,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 24px 16px 80px;
+  }
+
+  header {
+    max-width: 640px;
+    margin: 0 auto 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+
+  .subtitle {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    font-weight: 300;
+  }
+
+  .cards {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 18px 14px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card.winner {
+    border-color: var(--win);
+    box-shadow: 0 2px 20px rgba(42,125,79,0.15);
+  }
+
+  .card.winner::before {
+    content: '最安';
+    position: absolute;
+    top: 0; right: 0;
+    background: var(--win);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    padding: 4px 12px;
+    border-bottom-left-radius: 10px;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .card-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--ink-soft);
+    min-width: 24px;
+  }
+
+  .name-input {
+    flex: 1;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    background: transparent;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    padding: 2px 4px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .name-input:focus { border-color: var(--accent); }
+  .name-input::placeholder { color: var(--ink-soft); font-weight: 300; }
+
+  .remove-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--border);
+    font-size: 1.2rem;
+    line-height: 1;
+    padding: 2px 4px;
+    transition: color 0.2s;
+  }
+  .remove-btn:hover { color: var(--accent); }
+
+  .inputs-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  input[type=number], select {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    appearance: none;
+  }
+
+  input[type=number]:focus, select:focus {
+    border-color: var(--accent);
+    background: #fff;
+  }
+
+  input[type=number] { text-align: right; }
+  input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
+
+  select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%236b6560' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  .result {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .result-label {
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+
+  .result-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    transition: color 0.2s;
+  }
+
+  .card.winner .result-value { color: var(--win); }
+
+  .result-unit {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+
+  .diff-badge {
+    margin-left: auto;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    background: var(--bg);
+    border-radius: 20px;
+    padding: 3px 10px;
+  }
+
+  .diff-badge.cheaper {
+    background: var(--win-light);
+    color: var(--win);
+  }
+
+  .actions {
+    max-width: 640px;
+    margin: 20px auto 0;
+    display: flex;
+    gap: 10px;
+  }
+
+  .add-btn {
+    flex: 1;
+    background: var(--surface);
+    border: 1.5px dashed var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .add-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .reset-btn {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .reset-btn:hover { border-color: var(--ink-soft); color: var(--ink); }
+
+  @media (max-width: 400px) {
+    .inputs-row { grid-template-columns: 1fr 1fr; }
+    .inputs-row .field:last-child { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>単価くらべ</h1>
+  <span class="subtitle">どっちがお得か、すぐわかる</span>
+</header>
+
+<div class="cards" id="cards"></div>
+
+<div class="actions">
+  <button class="add-btn" onclick="addCard()">＋ 商品を追加</button>
+  <button class="reset-btn" onclick="resetAll()">リセット</button>
+</div>
+
+<script>
+  const UNITS = ['g', 'ml', 'kg', 'L', '個', '枚', '本', '袋', '箱'];
+
+  let items = [
+    { id: 1, name: '', price: '', amount: '', unit: 'g' },
+    { id: 2, name: '', price: '', amount: '', unit: 'g' },
+  ];
+  let nextId = 3;
+
+  function addCard() {
+    items.push({ id: nextId++, name: '', price: '', amount: '', unit: items[items.length-1]?.unit || 'g' });
+    render();
+  }
+
+  function removeCard(id) {
+    if (items.length <= 2) return;
+    items = items.filter(i => i.id !== id);
+    render();
+  }
+
+  function resetAll() {
+    items = [
+      { id: 1, name: '', price: '', amount: '', unit: 'g' },
+      { id: 2, name: '', price: '', amount: '', unit: 'g' },
+    ];
+    nextId = 3;
+    render();
+  }
+
+  function update(id, field, value) {
+    const item = items.find(i => i.id === id);
+    if (item) item[field] = value;
+    render();
+  }
+
+  function unitPrice(item) {
+    const p = parseFloat(item.price);
+    const a = parseFloat(item.amount);
+    if (!p || !a || a === 0) return null;
+    return p / a;
+  }
+
+  function render() {
+    const prices = items.map(unitPrice);
+    const valid = prices.filter(p => p !== null);
+    const minPrice = valid.length ? Math.min(...valid) : null;
+
+    const container = document.getElementById('cards');
+    container.innerHTML = '';
+
+    items.forEach((item, idx) => {
+      const up = unitPrice(item);
+      const isWinner = up !== null && up === minPrice && valid.length >= 2;
+
+      const card = document.createElement('div');
+      card.className = 'card' + (isWinner ? ' winner' : '');
+
+      // diff from winner
+      let diffHtml = '';
+      if (up !== null && minPrice !== null && valid.length >= 2) {
+        if (isWinner) {
+          diffHtml = `<span class="diff-badge cheaper">最安</span>`;
+        } else {
+          const pct = ((up - minPrice) / minPrice * 100).toFixed(1);
+          diffHtml = `<span class="diff-badge">+${pct}% 高い</span>`;
+        }
+      }
+
+      const unitOptions = UNITS.map(u =>
+        `<option value="${u}" ${item.unit === u ? 'selected' : ''}>${u}</option>`
+      ).join('');
+
+      card.innerHTML = `
+        <div class="card-top">
+          <span class="card-num">${idx + 1}</span>
+          <input class="name-input" type="text" placeholder="商品名（任意）" value="${item.name}"
+            oninput="update(${item.id}, 'name', this.value)">
+          ${items.length > 2 ? `<button class="remove-btn" onclick="removeCard(${item.id})">×</button>` : ''}
+        </div>
+        <div class="inputs-row">
+          <div class="field">
+            <label>価格（円）</label>
+            <input type="number" placeholder="198" min="0" step="1" value="${item.price}"
+              oninput="update(${item.id}, 'price', this.value)">
+          </div>
+          <div class="field">
+            <label>容量・個数</label>
+            <input type="number" placeholder="500" min="0" step="any" value="${item.amount}"
+              oninput="update(${item.id}, 'amount', this.value)">
+          </div>
+          <div class="field">
+            <label>単位</label>
+            <select onchange="update(${item.id}, 'unit', this.value)">${unitOptions}</select>
+          </div>
+        </div>
+        <div class="result">
+          <span class="result-label">単価</span>
+          <span class="result-value">${up !== null ? up.toFixed(2) : '—'}</span>
+          <span class="result-unit">${up !== null ? `円/${item.unit}` : ''}</span>
+          ${diffHtml}
+        </div>
+      `;
+
+      container.appendChild(card);
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>
